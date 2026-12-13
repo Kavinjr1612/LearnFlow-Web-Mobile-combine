@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getUserProgress, formatTimeSpent, CourseProgress, getAchievementDetails } from '@/lib/progressManager';
-import { Course } from '@/lib/mockData';
+import { Course, getCourses } from '@/lib/courseManager';
 import { BookOpen, Clock, CheckCircle2, TrendingUp, Award, Flame, PlayCircle } from 'lucide-react';
 import { PullToRefresh } from '@/components/PullToRefresh';
 
@@ -23,10 +23,11 @@ export default function StudentProgress() {
       return;
     }
 
-    const userProgress = await getUserProgress(user.id);
+    const [userProgress, allCourses] = await Promise.all([
+      getUserProgress(user.id),
+      getCourses(),
+    ]);
     setProgress(userProgress);
-
-    const allCourses = JSON.parse(localStorage.getItem('courses') || '[]');
     setCourses(allCourses);
   };
 

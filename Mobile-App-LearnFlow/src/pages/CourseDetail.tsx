@@ -25,45 +25,112 @@ interface Comment {
   createdAt: string;
 }
 
+function getEmbedVideoUrl(rawUrl: string): { type: 'iframe' | 'video'; src: string } | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+    if (host === 'youtube.com' || host === 'm.youtube.com') {
+      if (parsed.pathname === '/watch') {
+        const videoId = parsed.searchParams.get('v');
+        if (videoId) return { type: 'iframe', src: `https://www.youtube.com/embed/${videoId}` };
+      }
+      if (parsed.pathname.startsWith('/embed/') || parsed.pathname.startsWith('/shorts/')) {
+        const videoId = parsed.pathname.split('/')[2];
+        if (videoId) return { type: 'iframe', src: `https://www.youtube.com/embed/${videoId}` };
+      }
+    }
+
+    if (host === 'youtu.be') {
+      const videoId = parsed.pathname.slice(1).split('/')[0];
+      if (videoId) return { type: 'iframe', src: `https://www.youtube.com/embed/${videoId}` };
+    }
+
+    if (host === 'vimeo.com') {
+      const videoId = parsed.pathname.replace(/^\//, '').split('/')[0];
+      if (videoId && /^\d+$/.test(videoId)) {
+        return { type: 'iframe', src: `https://player.vimeo.com/video/${videoId}` };
+      }
+    }
+
+    if (host === 'player.vimeo.com' && parsed.pathname.startsWith('/video/')) {
+      return { type: 'iframe', src: trimmed };
+    }
+  } catch {
+    // Fall back to direct <video> source below
+  }
+
+  return { type: 'video', src: trimmed };
+}
+
 // Memoized video player component with optimizations
-const VideoPlayer = memo(function VideoPlayer({ storagePath, lessonId }: { storagePath: string; lessonId: string }) {
-  const [videoUrl, setVideoUrl] = useState<string>('');
+const VideoPlayer = memo(function VideoPlayer({
+  storagePath,
+  videoUrl: externalUrl,
+  title,
+}: {
+  storagePath?: string;
+  videoUrl?: string;
+  title: string;
+}) {
+  const [resolvedUrl, setResolvedUrl] = useState<string>('');
+  const [embedType, setEmbedType] = useState<'iframe' | 'video'>('video');
   const [error, setError] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    async function getVideoUrl() {
+    setError('');
+    setResolvedUrl('');
+
+    if (storagePath) {
+      setIsLoading(true);
       try {
-        setIsLoading(true);
         const { data } = supabase.storage
           .from('lesson-videos')
           .getPublicUrl(storagePath);
 
         if (data?.publicUrl) {
-          setVideoUrl(data.publicUrl);
+          setEmbedType('video');
+          setResolvedUrl(data.publicUrl);
         } else {
           setError('Video URL not available');
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load video');
       } finally {
         setIsLoading(false);
       }
+      return;
     }
-    getVideoUrl();
-  }, [storagePath]);
+
+    if (externalUrl) {
+      const parsed = getEmbedVideoUrl(externalUrl);
+      if (parsed) {
+        setEmbedType(parsed.type);
+        setResolvedUrl(parsed.src);
+      } else {
+        setError('Invalid video URL');
+      }
+      setIsLoading(false);
+    } else {
+      setIsLoading(false);
+    }
+  }, [storagePath, externalUrl]);
 
   // Preload video metadata for faster start
   useEffect(() => {
-    if (videoRef.current && videoUrl) {
+    if (embedType === 'video' && videoRef.current && resolvedUrl) {
       videoRef.current.preload = 'metadata';
     }
-  }, [videoUrl]);
+  }, [embedType, resolvedUrl]);
 
   if (error) {
     return (
-      <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
+      <div className="aspect-video bg-muted flex items-center justify-center">
         <p className="text-destructive text-sm">{error}</p>
       </div>
     );
@@ -71,18 +138,32 @@ const VideoPlayer = memo(function VideoPlayer({ storagePath, lessonId }: { stora
 
   if (isLoading) {
     return (
-      <div className="aspect-video bg-muted rounded-lg flex flex-col items-center justify-center gap-3">
+      <div className="aspect-video bg-muted flex flex-col items-center justify-center gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="text-sm text-muted-foreground">Loading video...</p>
       </div>
     );
   }
 
+  if (embedType === 'iframe') {
+    return (
+      <div className="aspect-video bg-black overflow-hidden">
+        <iframe
+          src={resolvedUrl}
+          title={title}
+          className="w-full h-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="aspect-video bg-black rounded-lg overflow-hidden">
+    <div className="aspect-video bg-black overflow-hidden">
       <video
         ref={videoRef}
-        src={videoUrl}
+        src={resolvedUrl}
         controls
         className="w-full h-full"
         controlsList="nodownload"
@@ -314,40 +395,51 @@ export default function CourseDetail() {
     <div className="w-full pb-[calc(5rem+var(--sab))]">
       <div className="flex flex-col">
         {/* Video Player with Swipe Navigation */}
-        {lessons.length > 0 && (
-          <div className="relative w-full" {...swipeHandlers}>
-            {lessons[currentLesson].videoStoragePath ? (
-              <VideoPlayer 
-                storagePath={lessons[currentLesson].videoStoragePath} 
-                lessonId={lessons[currentLesson].id}
+        {lessons.length > 0 && currentLesson < lessons.length && (
+          <div className="w-full" {...swipeHandlers}>
+            {lessons[currentLesson].videoStoragePath || lessons[currentLesson].videoUrl ? (
+              <VideoPlayer
+                storagePath={lessons[currentLesson].videoStoragePath}
+                videoUrl={lessons[currentLesson].videoUrl}
+                title={lessons[currentLesson].title}
               />
             ) : (
               <div className="aspect-video bg-muted flex items-center justify-center">
                 <p className="text-muted-foreground">No video available for this lesson</p>
               </div>
             )}
-            
-            {/* Navigation Buttons Overlay */}
-            <div className="absolute inset-0 flex items-center justify-between px-4 pointer-events-none">
+
+            {/* Mobile Lesson Switcher Bar */}
+            <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-card border-b">
               <Button
-                variant="secondary"
-                size="icon"
-                className={`pointer-events-auto shadow-lg ${currentLesson === 0 ? 'opacity-50' : ''}`}
+                variant="outline"
+                size="sm"
                 onClick={goToPreviousLesson}
                 disabled={currentLesson === 0}
                 haptic="medium"
+                className="h-9 px-2.5"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-4 w-4 mr-1" />
+                Prev
               </Button>
+              <div className="text-center min-w-0 flex-1">
+                <p className="text-xs text-muted-foreground">
+                  Lesson {currentLesson + 1} of {lessons.length}
+                </p>
+                <p className="text-sm font-medium truncate">
+                  {lessons[currentLesson].title}
+                </p>
+              </div>
               <Button
-                variant="secondary"
-                size="icon"
-                className={`pointer-events-auto shadow-lg ${currentLesson === lessons.length - 1 ? 'opacity-50' : ''}`}
+                variant="outline"
+                size="sm"
                 onClick={goToNextLesson}
                 disabled={currentLesson === lessons.length - 1}
                 haptic="medium"
+                className="h-9 px-2.5"
               >
-                <ChevronRight className="h-5 w-5" />
+                Next
+                <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
           </div>

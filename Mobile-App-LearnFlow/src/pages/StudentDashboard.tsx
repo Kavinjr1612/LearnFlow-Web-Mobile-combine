@@ -35,10 +35,10 @@ export default function StudentDashboard() {
         const lessons = await getCourseLessons(course.id);
         
         // Initialize progress tracking
-        const existingProgress = getCourseProgress(user.id, course.id);
+        const existingProgress = await getCourseProgress(user.id, course.id);
         if (!existingProgress && lessons.length > 0) {
           const lessonIds = lessons.map(l => l.id);
-          initializeCourseProgress(user.id, course.id, lessonIds);
+          await initializeCourseProgress(user.id, course.id, lessonIds);
         }
         
         return {

@@ -112,7 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
     });
     
@@ -125,11 +125,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     try {
+      const normalizedStudentId = studentId.trim().toUpperCase();
       // Look up email from student_id
       const { data: profile, error: lookupError } = await supabase
         .from('profiles')
         .select('email')
-        .eq('student_id', studentId)
+        .eq('student_id', normalizedStudentId)
         .maybeSingle();
       
       if (lookupError) {
@@ -143,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Login with the found email
       const { error } = await supabase.auth.signInWithPassword({
-        email: profile.email,
+        email: profile.email.trim(),
         password,
       });
       

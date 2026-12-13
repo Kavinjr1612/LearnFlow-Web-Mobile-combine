@@ -7,13 +7,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
-import { GraduationCap, Mail, IdCard } from 'lucide-react';
+import { GraduationCap, Mail, IdCard, Eye, EyeOff } from 'lucide-react';
 
 export default function Login() {
   const [loginMode, setLoginMode] = useState<'email' | 'studentId'>('email');
   const [email, setEmail] = useState('');
   const [studentId, setStudentId] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { login, loginWithStudentId, user } = useAuth();
   const navigate = useNavigate();
@@ -38,10 +39,10 @@ export default function Login() {
     let error: string | null = null;
     
     if (loginMode === 'email') {
-      const result = await login(email, password);
+      const result = await login(email.trim(), password);
       error = result.error;
     } else {
-      const result = await loginWithStudentId(studentId, password);
+      const result = await loginWithStudentId(studentId.trim().toUpperCase(), password);
       error = result.error;
     }
     
@@ -92,22 +93,31 @@ export default function Login() {
                       type="email"
                       placeholder="your@email.com"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => setEmail(e.target.value.replace(/\s+/g, ''))}
                       required
                       className="h-12 text-base touch-target"
                     />
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="password" className="text-sm font-medium">Password</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="h-12 text-base touch-target"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        className="h-12 text-base touch-target pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                   <Button type="submit" variant="glow" size="lg" className="w-full touch-target h-12 text-base" disabled={isLoading}>
                     {isLoading ? 'Signing in...' : 'Continue'}
@@ -122,25 +132,34 @@ export default function Login() {
                     <Input
                       id="studentId"
                       type="text"
-                      placeholder="CS001"
+                      placeholder="CS2024001"
                       value={studentId}
-                      onChange={(e) => setStudentId(e.target.value.toUpperCase())}
+                      onChange={(e) => setStudentId(e.target.value.replace(/\s+/g, '').toUpperCase())}
                       required
                       className="h-12 text-base touch-target"
                     />
-                    <p className="text-xs text-muted-foreground">Enter your Student ID (e.g., CS001, EE042)</p>
+                    <p className="text-xs text-muted-foreground">Enter your Student ID (e.g., CS2024001, EE2024001)</p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="password-student" className="text-sm font-medium">Password</Label>
-                    <Input
-                      id="password-student"
-                      type="password"
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                      className="h-12 text-base touch-target"
-                    />
+                    <div className="relative">
+                      <Input
+                        id="password-student"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="••••••••"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                        className="h-12 text-base touch-target pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      >
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                      </button>
+                    </div>
                   </div>
                   <Button type="submit" variant="glow" size="lg" className="w-full touch-target h-12 text-base" disabled={isLoading}>
                     {isLoading ? 'Signing in...' : 'Continue'}
@@ -160,6 +179,7 @@ export default function Login() {
               <p className="font-semibold mb-2 text-foreground text-sm">Demo Account:</p>
               <div className="space-y-1.5 text-xs">
                 <p><span className="font-medium text-foreground">Email:</span> student1@test.com</p>
+                <p><span className="font-medium text-foreground">Student ID:</span> CS2024001</p>
                 <p><span className="font-medium text-foreground">Password:</span> 12345678</p>
               </div>
             </div>

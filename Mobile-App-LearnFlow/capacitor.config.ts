@@ -23,11 +23,9 @@ const config: CapacitorConfig = {
       splashFullScreen: true,
       splashImmersive: true,
     },
-   plugins: {
-  StatusBar: {
-    overlaysWebView: false
-  }
-}
+    StatusBar: {
+      overlaysWebView: false,
+    },
     Keyboard: {
       resize: 'body',
       resizeOnFullScreen: true,

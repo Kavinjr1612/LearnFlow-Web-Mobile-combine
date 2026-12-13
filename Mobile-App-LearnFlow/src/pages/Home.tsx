@@ -3,17 +3,16 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BookOpen, Users, Award, Rocket, Loader2 } from 'lucide-react';
 import { useEffect, useState, useMemo } from 'react';
-import { mockCourses, mockUsers, Course } from '@/lib/mockData';
+import { CourseWithStats, getCoursesWithStats } from '@/lib/courseManager';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { CourseCard } from '@/components/CourseCard';
 import { triggerHaptic } from '@/lib/haptics';
-import { getAvatarColor } from '@/lib/avatarColors';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function Home() {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<CourseWithStats[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Auto-redirect authenticated users to dashboard
@@ -29,14 +28,8 @@ export default function Home() {
 
   const loadCourses = async () => {
     setLoading(true);
-    // Load from localStorage or use mock data
-    const saved = localStorage.getItem('courses');
-    if (saved) {
-      setCourses(JSON.parse(saved));
-    } else {
-      localStorage.setItem('courses', JSON.stringify(mockCourses));
-      setCourses(mockCourses);
-    }
+    const allCourses = await getCoursesWithStats();
+    setCourses(allCourses);
     setLoading(false);
   };
 
@@ -89,7 +82,7 @@ export default function Home() {
               <BookOpen className="ml-2 h-5 w-5" />
             </Button>
             <Button size="lg" variant="outline" onClick={() => handleButtonClick(user ? '/student/dashboard' : '/login')} className="w-full touch-target h-12">
-              Login to Your Account
+              {user ? 'Go to Dashboard' : 'Login to Your Account'}
             </Button>
           </div>
           
@@ -173,29 +166,21 @@ export default function Home() {
           ) : (
             <>
               <div className="grid grid-cols-1 gap-4">
-                {featuredCourses.map((course) => {
-                  const instructor = mockUsers.find(u => u.id === course.instructorId);
-                  const instructorName = instructor?.name || 'Unknown';
-                  
-                  return (
-                    <CourseCard
-                      key={course.id}
-                      id={course.id}
-                      title={course.title}
-                      description={course.description}
-                      thumbnail={course.thumbnail}
-                      instructorName={instructorName}
-                      category={course.category}
-                      level={course.difficulty}
-                      lessonCount={course.lessons?.length || 0}
-                      enrollmentCount={course.enrolledStudents?.length || 0}
-                      totalDuration={course.lessons?.reduce((acc, l) => {
-                        const mins = parseInt(l.duration);
-                        return acc + (isNaN(mins) ? 0 : mins);
-                      }, 0) || 0}
-                    />
-                  );
-                })}
+                {featuredCourses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    id={course.id}
+                    title={course.title}
+                    description={course.description}
+                    thumbnail={course.thumbnail}
+                    instructorName={course.instructorName}
+                    category={course.category}
+                    level={course.level}
+                    lessonCount={course.lessonCount}
+                    enrollmentCount={course.enrollmentCount}
+                    totalDuration={course.totalDuration}
+                  />
+                ))}
               </div>
               <div className="text-center mt-6">
                 <Button size="lg" variant="secondary" onClick={() => handleButtonClick('/courses')} className="w-full max-w-sm touch-target h-12">
