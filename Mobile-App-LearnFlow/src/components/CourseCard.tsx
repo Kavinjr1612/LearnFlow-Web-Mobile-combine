@@ -6,7 +6,6 @@ import { Badge } from '@/components/ui/badge';
 import { Clock, Users as UsersIcon } from 'lucide-react';
 import { OptimizedImage } from '@/components/OptimizedImage';
 import { getAvatarColor } from '@/lib/avatarColors';
-import { triggerHaptic } from '@/lib/haptics';
 
 interface CourseCardProps {
   id: string;
@@ -37,7 +36,6 @@ export const CourseCard = memo(function CourseCard({
   const avatarColor = getAvatarColor(instructorName);
 
   const handleClick = () => {
-    triggerHaptic('light');
     navigate(`/course/${id}`);
   };
 

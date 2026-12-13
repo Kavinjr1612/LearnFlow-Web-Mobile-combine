@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { initializeCourseProgress, getCourseProgress } from '@/lib/progressManager';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { OptimizedImage } from '@/components/OptimizedImage';
-import { triggerHaptic } from '@/lib/haptics';
 import { getEnrolledCourses, Course } from '@/lib/courseManager';
 import { getCourseLessons } from '@/lib/lessonManager';
 import { SkeletonList } from '@/components/SkeletonList';
@@ -61,7 +60,6 @@ export default function StudentDashboard() {
   };
 
   const handleCourseClick = (courseId: string) => {
-    triggerHaptic('light');
     navigate(`/course/${courseId}`);
   };
 

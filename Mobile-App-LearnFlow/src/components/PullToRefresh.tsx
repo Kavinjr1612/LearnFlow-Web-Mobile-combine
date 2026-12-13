@@ -1,6 +1,5 @@
 import { useState, useRef, ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
-import { triggerHaptic } from '@/lib/haptics';
 
 interface PullToRefreshProps {
   onRefresh: () => Promise<void>;
@@ -11,35 +10,47 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
   const [pullDistance, setPullDistance] = useState(0);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const touchStartY = useRef(0);
-  const containerRef = useRef<HTMLDivElement>(null);
   const threshold = 80;
 
+  const isAtPageTop = () => {
+    return (window.scrollY || document.documentElement.scrollTop || 0) <= 0;
+  };
+
   const handleTouchStart = (e: React.TouchEvent) => {
-    if (containerRef.current?.scrollTop === 0) {
+    if (isAtPageTop()) {
       touchStartY.current = e.touches[0].clientY;
+    } else {
+      touchStartY.current = 0;
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
     if (isRefreshing || touchStartY.current === 0) return;
-    
+
+    if (!isAtPageTop()) {
+      touchStartY.current = 0;
+      if (pullDistance !== 0) setPullDistance(0);
+      return;
+    }
+
     const touchY = e.touches[0].clientY;
     const distance = touchY - touchStartY.current;
-    
-    if (distance > 0 && containerRef.current?.scrollTop === 0) {
-      e.preventDefault();
-      setPullDistance(Math.min(distance * 0.5, threshold * 1.5));
-      
-      if (distance * 0.5 >= threshold) {
-        triggerHaptic('light');
-      }
+
+    if (distance <= 0) {
+      // User is scrolling down; release pull tracking immediately
+      touchStartY.current = 0;
+      if (pullDistance !== 0) setPullDistance(0);
+      return;
+    }
+
+    if (distance > 12) {
+      setPullDistance(Math.min((distance - 12) * 0.5, threshold * 1.5));
     }
   };
 
   const handleTouchEnd = async () => {
     if (pullDistance >= threshold && !isRefreshing) {
       setIsRefreshing(true);
-      triggerHaptic('medium');
       try {
         await onRefresh();
       } finally {
@@ -57,11 +68,10 @@ export function PullToRefresh({ onRefresh, children }: PullToRefreshProps) {
 
   return (
     <div
-      ref={containerRef}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="h-full overflow-y-auto overscroll-y-contain"
+      className="w-full min-h-full"
     >
       {/* Pull indicator */}
       <div 

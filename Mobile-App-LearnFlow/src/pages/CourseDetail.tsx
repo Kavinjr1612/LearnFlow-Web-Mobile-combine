@@ -14,7 +14,6 @@ import { getCourseById, enrollInCourse, isEnrolledInCourse, getCourseEnrollmentC
 import { Lesson, getCourseLessons } from '@/lib/lessonManager';
 import { Course } from '@/lib/courseManager';
 import { useSwipeGesture } from '@/hooks/useSwipeGesture';
-import { triggerHaptic } from '@/lib/haptics';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Comment {
@@ -195,14 +194,12 @@ export default function CourseDetail() {
   const goToNextLesson = useCallback(() => {
     if (currentLesson < lessons.length - 1) {
       setCurrentLesson(prev => prev + 1);
-      triggerHaptic('light');
     }
   }, [currentLesson, lessons.length]);
 
   const goToPreviousLesson = useCallback(() => {
     if (currentLesson > 0) {
       setCurrentLesson(prev => prev - 1);
-      triggerHaptic('light');
     }
   }, [currentLesson]);
 
@@ -297,7 +294,6 @@ export default function CourseDetail() {
     }
 
     if (course) {
-      triggerHaptic('medium');
       const success = await enrollInCourse(course.id, user.id);
       if (success) {
         // Initialize progress tracking
@@ -326,7 +322,6 @@ export default function CourseDetail() {
   const toggleLessonComplete = useCallback(async (lessonId: string) => {
     if (!user || !course || !isEnrolled) return;
     
-    triggerHaptic('light');
     const newStatus = !lessonProgress[lessonId];
     await updateLessonProgress(user.id, course.id, lessonId, newStatus, 0);
     

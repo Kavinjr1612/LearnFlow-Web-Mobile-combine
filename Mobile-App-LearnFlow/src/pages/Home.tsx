@@ -6,7 +6,6 @@ import { useEffect, useState, useMemo } from 'react';
 import { CourseWithStats, getCoursesWithStats } from '@/lib/courseManager';
 import { PullToRefresh } from '@/components/PullToRefresh';
 import { CourseCard } from '@/components/CourseCard';
-import { triggerHaptic } from '@/lib/haptics';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function Home() {
@@ -41,7 +40,6 @@ export default function Home() {
   const featuredCourses = useMemo(() => courses.slice(0, 3), [courses]);
   
   const handleButtonClick = (path: string) => {
-    triggerHaptic('light');
     navigate(path);
   };
 
