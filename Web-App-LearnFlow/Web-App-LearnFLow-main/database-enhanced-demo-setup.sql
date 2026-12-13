@@ -30,14 +30,8 @@ declare
   v_me_dept_id uuid;
   
   v_cs_course1_id uuid;
-  v_cs_course2_id uuid;
-  v_cs_course3_id uuid;
   v_ee_course1_id uuid;
-  v_ee_course2_id uuid;
-  v_ee_course3_id uuid;
   v_me_course1_id uuid;
-  v_me_course2_id uuid;
-  v_me_course3_id uuid;
   
   v_workshop1_id uuid;
   v_workshop2_id uuid;
@@ -104,144 +98,56 @@ begin
     (v_student6_id, 'student')
   on conflict (user_id, role) do nothing;
   
-  raise notice 'Creating CS department courses...';
+  raise notice 'Creating CS department course...';
   
-  -- CS Department Courses
-  -- Create CS courses with correct columns
+  -- CS Department Course
   insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
   values 
-    ('Introduction to React', 'Learn the fundamentals of React.js, including components, props, state, and hooks. Perfect for beginners starting their web development journey.', 
-     v_cs_instructor_id, (select name from public.profiles where id = v_cs_instructor_id limit 1), v_cs_dept_id, 'Web Development', 'beginner', '8 weeks', 'https://images.unsplash.com/photo-1633356122544-f134324a6cee')
+    ('Full-Stack React & TypeScript', 'Master modern React development from JSX and component architecture to state management hooks (useState, useEffect) and TypeScript integration.', 
+     v_cs_instructor_id, (select name from public.profiles where id = v_cs_instructor_id limit 1), v_cs_dept_id, 'Web Development', 'beginner', '6 weeks', 'https://images.unsplash.com/photo-1633356122544-f134324a6cee?w=800')
   returning id into v_cs_course1_id;
   
-  insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
-  values 
-    ('Advanced JavaScript', 'Master advanced JavaScript concepts including closures, prototypes, async programming, and ES6+ features.', 
-     v_cs_instructor_id, (select name from public.profiles where id = v_cs_instructor_id limit 1), v_cs_dept_id, 'Programming', 'advanced', '12 weeks', 'https://images.unsplash.com/photo-1579468118864-1b9ea3c0db4a')
-  returning id into v_cs_course2_id;
-  
-  insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
-  values 
-    ('Data Structures in Python', 'Learn essential data structures and algorithms using Python. Covers arrays, linked lists, trees, graphs, and more.', 
-     v_cs_instructor_id, (select name from public.profiles where id = v_cs_instructor_id limit 1), v_cs_dept_id, 'Programming', 'intermediate', '10 weeks', 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5')
-  returning id into v_cs_course3_id;
-  
-  -- CS Course 1 Lessons
+  -- CS Course Lessons
   insert into lessons (course_id, title, description, video_url, duration, order_index)
   values 
-    (v_cs_course1_id, 'React Basics', 'Introduction to React and JSX syntax', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 1),
-    (v_cs_course1_id, 'Components and Props', 'Learn how to create reusable components', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 2),
-    (v_cs_course1_id, 'State and Lifecycle', 'Understanding component state management', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 3),
-    (v_cs_course1_id, 'React Hooks', 'Master useState, useEffect, and custom hooks', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '60 min', 4);
+    (v_cs_course1_id, 'React & JSX Fundamentals', 'Learn React components, JSX syntax, props, and building interactive UIs.', 'https://www.youtube.com/watch?v=SqcY0GlETPk', '45 min', 1),
+    (v_cs_course1_id, 'State Management with useState', 'Understand how React state works and how to update UI dynamically using useState.', 'https://www.youtube.com/watch?v=O6P86uwfdR0', '15 min', 2),
+    (v_cs_course1_id, 'Side Effects with useEffect', 'Run side effects, fetch data, and manage component lifecycles with useEffect.', 'https://www.youtube.com/watch?v=gv9ugDJ1ynU', '20 min', 3),
+    (v_cs_course1_id, 'TypeScript with React', 'Add static typing to React props, hooks, events, and components with TypeScript.', 'https://www.youtube.com/watch?v=TPACABQTHvM', '35 min', 4);
   
-  -- CS Course 2 Lessons
-  insert into lessons (course_id, title, description, video_url, duration, order_index)
-  values 
-    (v_cs_course2_id, 'Closures and Scope', 'Deep dive into JavaScript closures', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 1),
-    (v_cs_course2_id, 'Prototypes and Inheritance', 'Understanding JavaScript prototype chain', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 2),
-    (v_cs_course2_id, 'Async Programming', 'Promises, async/await, and event loop', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 3),
-    (v_cs_course2_id, 'ES6+ Features', 'Modern JavaScript syntax and features', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 4),
-    (v_cs_course2_id, 'Design Patterns', 'Common JavaScript design patterns', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 5);
+  raise notice 'Creating EE department course...';
   
-  -- CS Course 3 Lessons
-  insert into lessons (course_id, title, description, video_url, duration, order_index)
-  values 
-    (v_cs_course3_id, 'Arrays and Lists', 'Working with Python lists and arrays', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 1),
-    (v_cs_course3_id, 'Stacks and Queues', 'Implementation and use cases', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 2),
-    (v_cs_course3_id, 'Trees and Graphs', 'Tree structures and graph algorithms', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '60 min', 3),
-    (v_cs_course3_id, 'Sorting Algorithms', 'Compare different sorting techniques', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 4);
-  
-  raise notice 'Creating EE department courses...';
-  
-  -- EE Department Courses
+  -- EE Department Course
   insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
   values 
-    ('Circuit Analysis Fundamentals', 'Master the basics of circuit analysis including Ohm''s law, Kirchhoff''s laws, and circuit theorems.', 
-     v_ee_instructor_id, (select name from public.profiles where id = v_ee_instructor_id limit 1), v_ee_dept_id, 'Electronics', 'beginner', '8 weeks', 'https://images.unsplash.com/photo-1518770660439-4636190af475')
+    ('Circuit Analysis & Embedded Electronics', 'Build a solid foundation in electrical engineering covering Ohm''s law, series and parallel networks, Kirchhoff''s laws, and microcontroller systems.', 
+     v_ee_instructor_id, (select name from public.profiles where id = v_ee_instructor_id limit 1), v_ee_dept_id, 'Electronics', 'beginner', '6 weeks', 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800')
   returning id into v_ee_course1_id;
   
-  insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
-  values 
-    ('Digital Signal Processing', 'Advanced course covering signal processing techniques, FFT, filters, and real-time processing.', 
-     v_ee_instructor_id, (select name from public.profiles where id = v_ee_instructor_id limit 1), v_ee_dept_id, 'Signal Processing', 'advanced', '12 weeks', 'https://images.unsplash.com/photo-1451187580459-43490279c0fa')
-  returning id into v_ee_course2_id;
-  
-  insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
-  values 
-    ('Microcontroller Programming', 'Learn to program microcontrollers using C/C++ for embedded systems applications.', 
-     v_ee_instructor_id, (select name from public.profiles where id = v_ee_instructor_id limit 1), v_ee_dept_id, 'Embedded Systems', 'intermediate', '10 weeks', 'https://images.unsplash.com/photo-1517077304055-6e89abbf09b0')
-  returning id into v_ee_course3_id;
-  
-  -- EE Course 1 Lessons
+  -- EE Course Lessons
   insert into lessons (course_id, title, description, video_url, duration, order_index)
   values 
-    (v_ee_course1_id, 'Introduction to Circuits', 'Basic circuit components and terminology', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 1),
-    (v_ee_course1_id, 'Ohm''s Law', 'Understanding voltage, current, and resistance', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '35 min', 2),
-    (v_ee_course1_id, 'Kirchhoff''s Laws', 'KVL and KCL for circuit analysis', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 3),
-    (v_ee_course1_id, 'Series and Parallel Circuits', 'Analyzing complex circuit configurations', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 4);
+    (v_ee_course1_id, 'Voltage, Current & Ohm''s Law', 'Understand electrical voltage, current, resistance, and how to apply Ohm''s law.', 'https://www.youtube.com/watch?v=_rSHqvjDksg', '25 min', 1),
+    (v_ee_course1_id, 'Series and Parallel Circuits', 'Analyze equivalent resistance, voltage drops, and branch currents in circuits.', 'https://www.youtube.com/watch?v=7mdc-lRrW1c', '30 min', 2),
+    (v_ee_course1_id, 'Kirchhoff''s Voltage & Current Laws', 'Solve multi-loop electrical networks using Kirchhoff''s junction and loop rules.', 'https://www.youtube.com/watch?v=2Zu3ppq3n8I', '35 min', 3),
+    (v_ee_course1_id, 'Introduction to Microcontrollers', 'Explore microcontroller architecture, GPIO pins, and embedded hardware interfacing.', 'https://www.youtube.com/watch?v=RmD7UgKvUnY', '20 min', 4);
   
-  -- EE Course 2 Lessons
-  insert into lessons (course_id, title, description, video_url, duration, order_index)
-  values 
-    (v_ee_course2_id, 'Signal Representation', 'Time and frequency domain analysis', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 1),
-    (v_ee_course2_id, 'Fourier Transform', 'Understanding FFT and spectral analysis', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 2),
-    (v_ee_course2_id, 'Digital Filters', 'FIR and IIR filter design', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '60 min', 3),
-    (v_ee_course2_id, 'Sampling Theory', 'Nyquist theorem and aliasing', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 4),
-    (v_ee_course2_id, 'Real-time Processing', 'DSP implementation techniques', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '65 min', 5);
+  raise notice 'Creating ME department course...';
   
-  -- EE Course 3 Lessons
-  insert into lessons (course_id, title, description, video_url, duration, order_index)
-  values 
-    (v_ee_course3_id, 'Microcontroller Basics', 'Architecture and programming fundamentals', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 1),
-    (v_ee_course3_id, 'GPIO Programming', 'Working with digital I/O pins', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 2),
-    (v_ee_course3_id, 'Interrupts and Timers', 'Event-driven programming', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 3),
-    (v_ee_course3_id, 'Serial Communication', 'UART, SPI, and I2C protocols', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 4);
-  
-  raise notice 'Creating ME department courses...';
-  
-  -- ME Department Courses
+  -- ME Department Course
   insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
   values 
-    ('Thermodynamics Basics', 'Introduction to thermodynamics principles, laws of thermodynamics, and energy systems.', 
-     v_me_instructor_id, (select name from public.profiles where id = v_me_instructor_id limit 1), v_me_dept_id, 'Thermal Engineering', 'beginner', '8 weeks', 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e')
+    ('Engineering Thermodynamics & Fluid Mechanics', 'Explore energy conservation, entropy, hydrostatics, and Bernoulli''s principle for solving real-world thermal and fluid engineering problems.', 
+     v_me_instructor_id, (select name from public.profiles where id = v_me_instructor_id limit 1), v_me_dept_id, 'Thermal & Fluid Systems', 'intermediate', '6 weeks', 'https://images.unsplash.com/photo-1581094794329-c8112a89af12?w=800')
   returning id into v_me_course1_id;
   
-  insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
-  values 
-    ('CAD Design with SolidWorks', 'Learn 3D modeling, assembly design, and engineering drawings using SolidWorks.', 
-     v_me_instructor_id, (select name from public.profiles where id = v_me_instructor_id limit 1), v_me_dept_id, 'Design', 'intermediate', '10 weeks', 'https://images.unsplash.com/photo-1581094794329-c8112a89af12')
-  returning id into v_me_course2_id;
-  
-  insert into courses (title, description, instructor_id, instructor_name, department_id, category, level, duration, thumbnail)
-  values 
-    ('Fluid Mechanics', 'Advanced study of fluid dynamics, flow analysis, and hydraulic systems.', 
-     v_me_instructor_id, (select name from public.profiles where id = v_me_instructor_id limit 1), v_me_dept_id, 'Mechanics', 'advanced', '12 weeks', 'https://images.unsplash.com/photo-1559827260-dc66d52bef19')
-  returning id into v_me_course3_id;
-  
-  -- ME Course 1 Lessons
+  -- ME Course Lessons
   insert into lessons (course_id, title, description, video_url, duration, order_index)
   values 
-    (v_me_course1_id, 'Introduction to Thermodynamics', 'Basic concepts and definitions', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 1),
-    (v_me_course1_id, 'First Law of Thermodynamics', 'Energy conservation principles', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 2),
-    (v_me_course1_id, 'Second Law of Thermodynamics', 'Entropy and heat engines', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 3),
-    (v_me_course1_id, 'Thermodynamic Cycles', 'Carnot, Otto, and Rankine cycles', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 4);
-  
-  -- ME Course 2 Lessons
-  insert into lessons (course_id, title, description, video_url, duration, order_index)
-  values 
-    (v_me_course2_id, 'SolidWorks Interface', 'Getting started with SolidWorks', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '35 min', 1),
-    (v_me_course2_id, 'Sketching Basics', 'Creating 2D sketches and constraints', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 2),
-    (v_me_course2_id, '3D Modeling Techniques', 'Extrude, revolve, and sweep features', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 3),
-    (v_me_course2_id, 'Assembly Design', 'Creating and managing assemblies', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 4),
-    (v_me_course2_id, 'Engineering Drawings', 'Creating technical drawings', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 5);
-  
-  -- ME Course 3 Lessons
-  insert into lessons (course_id, title, description, video_url, duration, order_index)
-  values 
-    (v_me_course3_id, 'Fluid Properties', 'Density, viscosity, and surface tension', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '40 min', 1),
-    (v_me_course3_id, 'Fluid Statics', 'Pressure distribution in fluids', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '45 min', 2),
-    (v_me_course3_id, 'Bernoulli Equation', 'Energy conservation in flowing fluids', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '50 min', 3),
-    (v_me_course3_id, 'Pipe Flow', 'Friction losses and pressure drop', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', '55 min', 4);
+    (v_me_course1_id, 'First & Zeroth Laws of Thermodynamics', 'Learn thermal equilibrium, system boundaries, and conservation of energy.', 'https://www.youtube.com/watch?v=fSEFfWf2au0', '12 min', 1),
+    (v_me_course1_id, 'Second Law of Thermodynamics & Entropy', 'Understand entropy, irreversibility, and heat flow direction in thermal systems.', 'https://www.youtube.com/watch?v=Vc8mmZTrNtI', '15 min', 2),
+    (v_me_course1_id, 'Fluids at Rest & Hydrostatic Pressure', 'Study fluid density, hydrostatic pressure, Pascal''s principle, and buoyancy.', 'https://www.youtube.com/watch?v=b5SqYuWT4-4', '12 min', 3),
+    (v_me_course1_id, 'Bernoulli''s Equation & Fluid Flow', 'Apply energy conservation to moving fluids using Bernoulli''s equation.', 'https://www.youtube.com/watch?v=uqyLOuAzbvo', '18 min', 4);
   
   raise notice 'Creating workshops...';
   
@@ -297,31 +203,15 @@ begin
   
   raise notice 'Creating enrollments...';
   
-  -- Course Enrollments (students enrolled in 2-3 courses each, some cross-department)
+  -- Course Enrollments
   insert into course_enrollments (course_id, student_id)
   values 
-    -- Student 1 (CS) - enrolled in CS courses
     (v_cs_course1_id, v_student1_id),
-    (v_cs_course2_id, v_student1_id),
-    -- Student 2 (EE) - enrolled in EE courses + 1 CS course
     (v_ee_course1_id, v_student2_id),
-    (v_ee_course3_id, v_student2_id),
-    (v_cs_course1_id, v_student2_id),
-    -- Student 3 (ME) - enrolled in ME courses
     (v_me_course1_id, v_student3_id),
-    (v_me_course2_id, v_student3_id),
-    -- Student 4 (CS) - enrolled in CS courses + 1 EE course
     (v_cs_course1_id, v_student4_id),
-    (v_cs_course3_id, v_student4_id),
-    (v_ee_course1_id, v_student4_id),
-    -- Student 5 (EE) - enrolled in EE courses
     (v_ee_course1_id, v_student5_id),
-    (v_ee_course2_id, v_student5_id),
-    (v_ee_course3_id, v_student5_id),
-    -- Student 6 (ME) - enrolled in ME courses + 1 CS course
-    (v_me_course1_id, v_student6_id),
-    (v_me_course3_id, v_student6_id),
-    (v_cs_course1_id, v_student6_id)
+    (v_me_course1_id, v_student6_id)
   on conflict do nothing;
   
   -- Workshop Enrollments
@@ -343,25 +233,15 @@ begin
   
   raise notice 'Creating progress data...';
   
-  -- Course Progress (varying completion rates)
+  -- Course Progress
   insert into course_progress (user_id, course_id, completion_percentage, last_accessed, total_time_spent)
   values 
-    (v_student1_id, v_cs_course1_id, 75, now() - interval '1 day', 180),
-    (v_student1_id, v_cs_course2_id, 25, now() - interval '3 days', 90),
-    (v_student2_id, v_ee_course1_id, 100, now() - interval '2 days', 200),
-    (v_student2_id, v_ee_course3_id, 50, now() - interval '1 day', 150),
-    (v_student2_id, v_cs_course1_id, 30, now() - interval '5 days', 60),
-    (v_student3_id, v_me_course1_id, 60, now() - interval '2 days', 120),
-    (v_student3_id, v_me_course2_id, 40, now() - interval '4 days', 100),
-    (v_student4_id, v_cs_course1_id, 90, now() - interval '1 day', 200),
-    (v_student4_id, v_cs_course3_id, 35, now() - interval '6 days', 80),
-    (v_student4_id, v_ee_course1_id, 20, now() - interval '7 days', 50),
-    (v_student5_id, v_ee_course1_id, 100, now() - interval '3 days', 180),
-    (v_student5_id, v_ee_course2_id, 70, now() - interval '1 day', 220),
-    (v_student5_id, v_ee_course3_id, 45, now() - interval '2 days', 130),
-    (v_student6_id, v_me_course1_id, 80, now() - interval '1 day', 160),
-    (v_student6_id, v_me_course3_id, 15, now() - interval '8 days', 40),
-    (v_student6_id, v_cs_course1_id, 50, now() - interval '3 days', 100)
+    (v_student1_id, v_cs_course1_id, 25, now() - interval '1 day', 600),
+    (v_student2_id, v_ee_course1_id, 25, now() - interval '2 days', 600),
+    (v_student3_id, v_me_course1_id, 25, now() - interval '2 days', 600),
+    (v_student4_id, v_cs_course1_id, 50, now() - interval '1 day', 1200),
+    (v_student5_id, v_ee_course1_id, 0, now() - interval '3 days', 0),
+    (v_student6_id, v_me_course1_id, 0, now() - interval '1 day', 0)
   on conflict do nothing;
   
   -- Lesson Progress (for students with course progress)

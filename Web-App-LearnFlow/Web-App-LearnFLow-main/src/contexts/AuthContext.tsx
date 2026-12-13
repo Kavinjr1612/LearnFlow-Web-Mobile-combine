@@ -37,29 +37,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    let isMounted = true;
+
+    const syncSession = async (nextSession: Session | null) => {
+      if (!isMounted) return;
+      setSession(nextSession);
+      if (nextSession?.user) {
+        await loadUserProfile(nextSession.user);
+      } else {
+        setUser(null);
+      }
+      if (isMounted) {
+        setLoading(false);
+      }
+    };
+
     // Set up auth state listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        setSession(session);
-        if (session?.user) {
-          setTimeout(() => loadUserProfile(session.user), 0);
-        } else {
-          setUser(null);
-        }
-        setLoading(false);
+      (_event, nextSession) => {
+        setTimeout(() => {
+          void syncSession(nextSession);
+        }, 0);
       }
     );
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session?.user) {
-        loadUserProfile(session.user);
-      }
-      setLoading(false);
+    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
+      void syncSession(existingSession);
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const loadUserProfile = async (authUser: SupabaseUser) => {
@@ -112,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     const { error } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
     });
     
@@ -125,11 +135,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     
     try {
+      const normalizedStudentId = studentId.trim().toUpperCase();
       // Look up email from student_id
       const { data: profile, error: lookupError } = await supabase
         .from('profiles')
         .select('email')
-        .eq('student_id', studentId)
+        .eq('student_id', normalizedStudentId)
         .maybeSingle();
       
       if (lookupError) {
@@ -143,7 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       
       // Login with the found email
       const { error } = await supabase.auth.signInWithPassword({
-        email: profile.email,
+        email: profile.email.trim(),
         password,
       });
       

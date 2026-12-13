@@ -3,11 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { mockUsers } from '@/lib/mockData';
-import { Users as UsersIcon, Clock, BookOpen } from 'lucide-react';
+import { Clock, BookOpen } from 'lucide-react';
 import { getAvatarColor } from '@/lib/avatarColors';
 import { Badge } from '@/components/ui/badge';
-import { initializeCourseProgress, getCourseProgress } from '@/lib/progressManager';
 import { getEnrolledCourses, getCourses, Course } from '@/lib/courseManager';
 
 export default function StudentDashboard() {
@@ -48,8 +46,7 @@ export default function StudentDashboard() {
           {enrolledCourses.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 stagger-fade-in">
               {enrolledCourses.map((course) => {
-                const instructor = mockUsers.find(u => u.id === course.instructorId);
-                const avatarColor = instructor ? getAvatarColor(instructor.name) : '';
+                const avatarColor = getAvatarColor(course.instructorName || 'Instructor');
                 
                 return (
                   <Card 
@@ -76,11 +73,11 @@ export default function StudentDashboard() {
                       <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10 border-2 border-background shadow-md" style={{ backgroundColor: avatarColor }}>
                         <AvatarFallback className="text-black dark:text-white font-semibold">
-                          {instructor?.name[0].toUpperCase()}
+                          {(course.instructorName?.[0] || 'I').toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                         <div className="flex-1 min-w-0">
-                          <CardDescription className="text-sm font-medium truncate">{instructor?.name}</CardDescription>
+                          <CardDescription className="text-sm font-medium truncate">{course.instructorName}</CardDescription>
                         </div>
                       </div>
                       <CardTitle className="line-clamp-2 group-hover:text-primary smooth-transition text-xl leading-snug">
@@ -144,8 +141,7 @@ export default function StudentDashboard() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 stagger-fade-in">
             {courses.map((course) => {
-              const instructor = mockUsers.find(u => u.id === course.instructorId);
-              const avatarColor = instructor ? getAvatarColor(instructor.name) : '';
+              const avatarColor = getAvatarColor(course.instructorName || 'Instructor');
               const isEnrolled = enrolledCourses.some(ec => ec.id === course.id);
               
               return (
@@ -178,11 +174,11 @@ export default function StudentDashboard() {
                     <div className="flex items-center gap-3">
                       <Avatar className="h-10 w-10 border-2 border-background shadow-md" style={{ backgroundColor: avatarColor }}>
                         <AvatarFallback className="text-black dark:text-white font-semibold">
-                          {instructor?.name[0].toUpperCase()}
+                          {(course.instructorName?.[0] || 'I').toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1 min-w-0">
-                        <CardDescription className="text-sm font-medium truncate">{instructor?.name}</CardDescription>
+                        <CardDescription className="text-sm font-medium truncate">{course.instructorName}</CardDescription>
                       </div>
                     </div>
                     <CardTitle className="line-clamp-2 group-hover:text-primary smooth-transition text-xl leading-snug">

@@ -14,7 +14,6 @@ import { createNotification } from '@/lib/notificationManager';
 import { getCourseById, enrollInCourse, isEnrolledInCourse, getCourseEnrollmentCount } from '@/lib/courseManager';
 import { Lesson, getCourseLessons } from '@/lib/lessonManager';
 import { Course } from '@/lib/courseManager';
-import { getWorkshopComments, createComment as createWorkshopComment } from '@/lib/commentManager';
 import { supabase } from '@/integrations/supabase/client';
 
 interface Comment {
@@ -25,28 +24,92 @@ interface Comment {
   createdAt: string;
 }
 
-function VideoPlayer({ storagePath, lessonId }: { storagePath: string; lessonId: string }) {
-  const [videoUrl, setVideoUrl] = useState<string>('');
+function getEmbedVideoUrl(rawUrl: string): { type: 'iframe' | 'video'; src: string } | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+    if (host === 'youtube.com' || host === 'm.youtube.com') {
+      if (parsed.pathname === '/watch') {
+        const videoId = parsed.searchParams.get('v');
+        if (videoId) return { type: 'iframe', src: `https://www.youtube.com/embed/${videoId}` };
+      }
+      if (parsed.pathname.startsWith('/embed/') || parsed.pathname.startsWith('/shorts/')) {
+        const videoId = parsed.pathname.split('/')[2];
+        if (videoId) return { type: 'iframe', src: `https://www.youtube.com/embed/${videoId}` };
+      }
+    }
+
+    if (host === 'youtu.be') {
+      const videoId = parsed.pathname.slice(1).split('/')[0];
+      if (videoId) return { type: 'iframe', src: `https://www.youtube.com/embed/${videoId}` };
+    }
+
+    if (host === 'vimeo.com') {
+      const videoId = parsed.pathname.replace(/^\//, '').split('/')[0];
+      if (videoId && /^\d+$/.test(videoId)) {
+        return { type: 'iframe', src: `https://player.vimeo.com/video/${videoId}` };
+      }
+    }
+
+    if (host === 'player.vimeo.com' && parsed.pathname.startsWith('/video/')) {
+      return { type: 'iframe', src: trimmed };
+    }
+  } catch {
+    // Fall back to direct <video> source below
+  }
+
+  return { type: 'video', src: trimmed };
+}
+
+function VideoPlayer({
+  storagePath,
+  videoUrl: externalUrl,
+  title,
+}: {
+  storagePath?: string;
+  videoUrl?: string;
+  title: string;
+}) {
+  const [resolvedUrl, setResolvedUrl] = useState<string>('');
+  const [embedType, setEmbedType] = useState<'iframe' | 'video'>('video');
   const [error, setError] = useState<string>('');
 
   useEffect(() => {
-    async function getVideoUrl() {
+    setError('');
+    setResolvedUrl('');
+
+    if (storagePath) {
       try {
         const { data } = supabase.storage
           .from('lesson-videos')
           .getPublicUrl(storagePath);
 
         if (data?.publicUrl) {
-          setVideoUrl(data.publicUrl);
+          setEmbedType('video');
+          setResolvedUrl(data.publicUrl);
         } else {
           setError('Video URL not available');
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load video');
       }
+      return;
     }
-    getVideoUrl();
-  }, [storagePath]);
+
+    if (externalUrl) {
+      const parsed = getEmbedVideoUrl(externalUrl);
+      if (parsed) {
+        setEmbedType(parsed.type);
+        setResolvedUrl(parsed.src);
+      } else {
+        setError('Invalid video URL');
+      }
+    }
+  }, [storagePath, externalUrl]);
 
   if (error) {
     return (
@@ -56,7 +119,7 @@ function VideoPlayer({ storagePath, lessonId }: { storagePath: string; lessonId:
     );
   }
 
-  if (!videoUrl) {
+  if (!resolvedUrl) {
     return (
       <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
         <p className="text-muted-foreground">Loading video...</p>
@@ -64,10 +127,24 @@ function VideoPlayer({ storagePath, lessonId }: { storagePath: string; lessonId:
     );
   }
 
+  if (embedType === 'iframe') {
+    return (
+      <div className="aspect-video bg-black rounded-lg overflow-hidden">
+        <iframe
+          src={resolvedUrl}
+          title={title}
+          className="w-full h-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="aspect-video bg-black rounded-lg overflow-hidden">
       <video
-        src={videoUrl}
+        src={resolvedUrl}
         controls
         className="w-full h-full"
         controlsList="nodownload"
@@ -277,16 +354,29 @@ export default function CourseDetail() {
         <div className="lg:col-span-2 space-y-6">
           {/* Video Player */}
           {lessons.length > 0 && currentLesson < lessons.length && (
-            lessons[currentLesson].videoStoragePath ? (
-              <VideoPlayer 
-                storagePath={lessons[currentLesson].videoStoragePath} 
-                lessonId={lessons[currentLesson].id}
-              />
-            ) : (
-              <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-                <p className="text-muted-foreground">No video available for this lesson</p>
-              </div>
-            )
+            <>
+              {lessons[currentLesson].videoStoragePath || lessons[currentLesson].videoUrl ? (
+                <VideoPlayer
+                  storagePath={lessons[currentLesson].videoStoragePath}
+                  videoUrl={lessons[currentLesson].videoUrl}
+                  title={lessons[currentLesson].title}
+                />
+              ) : (
+                <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
+                  <p className="text-muted-foreground">No video available for this lesson</p>
+                </div>
+              )}
+              <Card className="bg-muted/30">
+                <CardHeader className="py-4">
+                  <CardTitle className="text-lg">
+                    Lesson {currentLesson + 1}: {lessons[currentLesson].title}
+                  </CardTitle>
+                  {lessons[currentLesson].description && (
+                    <CardDescription>{lessons[currentLesson].description}</CardDescription>
+                  )}
+                </CardHeader>
+              </Card>
+            </>
           )}
 
           {/* Course Info */}

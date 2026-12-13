@@ -24,15 +24,13 @@ export default function InstructorHome() {
     },
     {
       icon: <Video className="w-8 h-8 text-primary" />,
-      title: "Linking Vimeo Videos",
-      description: "You can easily embed Vimeo videos in your lessons. Here's how to get the correct link:",
+      title: "Adding Lesson Videos",
+      description: "You can either upload video files directly or link YouTube/Vimeo/MP4 videos in your lessons:",
       steps: [
-        "Upload your video to Vimeo",
-        "Click on the video to open it",
-        "Click the 'Share' button",
-        "Copy the video URL (e.g., https://vimeo.com/123456789)",
-        "Paste this URL in the 'Video URL' field when adding a lesson",
-        "The video will automatically embed in your course"
+        "Upload an MP4/WebM/MOV file directly in the lesson editor, or",
+        "Copy a YouTube or Vimeo video URL (e.g., https://www.youtube.com/watch?v=...)",
+        "Paste it in the lesson's Video URL field",
+        "The video will automatically play in the course player"
       ]
     },
     {
@@ -137,7 +135,7 @@ export default function InstructorHome() {
           <Button onClick={() => navigate('/instructor')} size="lg">
             Go to Dashboard
           </Button>
-          <Button onClick={() => navigate('/')} variant="outline" size="lg">
+          <Button onClick={() => navigate('/courses')} variant="outline" size="lg">
             Browse Courses
           </Button>
         </div>

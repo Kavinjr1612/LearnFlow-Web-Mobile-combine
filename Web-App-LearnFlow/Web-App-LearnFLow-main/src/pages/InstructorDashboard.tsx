@@ -12,7 +12,7 @@ import { Plus, Edit, Trash2, Users } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { notifyEnrolledStudents } from '@/lib/notificationManager';
 import { createCourse, getInstructorCourses, updateCourse, deleteCourse, getCourseEnrollmentCount, Course } from '@/lib/courseManager';
-import { createLesson, getCourseLessons, updateLesson, deleteLesson, reorderLessons } from '@/lib/lessonManager';
+import { createLesson, getCourseLessons, updateLesson, deleteLesson } from '@/lib/lessonManager';
 import { VideoUpload } from '@/components/VideoUpload';
 
 export default function InstructorDashboard() {
@@ -32,7 +32,7 @@ export default function InstructorDashboard() {
     category: '',
     duration: '',
     difficulty: 'beginner' as const,
-    lessons: [{ title: '', description: '', videoStoragePath: '', duration: '' }],
+    lessons: [{ title: '', description: '', videoUrl: '', videoStoragePath: '', duration: '' }],
   });
 
   const [editCourse, setEditCourse] = useState<{
@@ -42,7 +42,7 @@ export default function InstructorDashboard() {
     category: string;
     duration: string;
     difficulty: 'beginner' | 'intermediate' | 'advanced';
-    lessons: { id?: string; title: string; description: string; videoStoragePath?: string; duration: string }[];
+    lessons: { id?: string; title: string; description: string; videoUrl?: string; videoStoragePath?: string; duration: string }[];
   }>({
     title: '',
     description: '',
@@ -50,7 +50,7 @@ export default function InstructorDashboard() {
     category: '',
     duration: '',
     difficulty: 'beginner',
-    lessons: [{ title: '', description: '', videoStoragePath: '', duration: '' }],
+    lessons: [{ title: '', description: '', videoUrl: '', videoStoragePath: '', duration: '' }],
   });
 
   useEffect(() => {
@@ -102,14 +102,16 @@ export default function InstructorDashboard() {
 
     if (createdCourse) {
       // Create lessons
-      const validLessons = newCourse.lessons.filter(l => l.title.trim() && l.videoStoragePath?.trim());
+      const validLessons = newCourse.lessons.filter(
+        l => l.title.trim() && (l.videoStoragePath?.trim() || l.videoUrl?.trim())
+      );
       for (let i = 0; i < validLessons.length; i++) {
         await createLesson({
           courseId: createdCourse.id,
           title: validLessons[i].title,
           description: validLessons[i].description,
-          videoUrl: '',
-          videoStoragePath: validLessons[i].videoStoragePath,
+          videoUrl: validLessons[i].videoUrl || '',
+          videoStoragePath: validLessons[i].videoStoragePath || undefined,
           duration: validLessons[i].duration,
           orderIndex: i + 1,
         });
@@ -124,7 +126,7 @@ export default function InstructorDashboard() {
         category: '',
         duration: '',
         difficulty: 'beginner',
-        lessons: [{ title: '', description: '', videoStoragePath: '', duration: '' }],
+        lessons: [{ title: '', description: '', videoUrl: '', videoStoragePath: '', duration: '' }],
       });
       toast({ title: 'Course created successfully!' });
     } else {
@@ -134,7 +136,7 @@ export default function InstructorDashboard() {
   };
 
   const addLesson = (isEdit: boolean = false) => {
-    const newLesson = { title: '', description: '', videoStoragePath: '', duration: '' };
+    const newLesson = { title: '', description: '', videoUrl: '', videoStoragePath: '', duration: '' };
     if (isEdit) {
       setEditCourse({ ...editCourse, lessons: [...editCourse.lessons, newLesson] });
     } else {
@@ -186,10 +188,11 @@ export default function InstructorDashboard() {
             id: l.id,
             title: l.title, 
             description: l.description || '', 
+            videoUrl: l.videoUrl || '',
             videoStoragePath: l.videoStoragePath || '',
             duration: l.duration || '',
           }))
-        : [{ title: '', description: '', videoStoragePath: '', duration: '' }],
+        : [{ title: '', description: '', videoUrl: '', videoStoragePath: '', duration: '' }],
     });
     setShowEditDialog(true);
   };
@@ -210,7 +213,9 @@ export default function InstructorDashboard() {
     if (success) {
       // Get existing lessons
       const existingLessons = await getCourseLessons(editingCourse.id);
-      const validLessons = editCourse.lessons.filter(l => l.title.trim() && l.videoStoragePath?.trim());
+      const validLessons = editCourse.lessons.filter(
+        l => l.title.trim() && (l.videoStoragePath?.trim() || l.videoUrl?.trim())
+      );
 
       // Update or create lessons
       for (let i = 0; i < validLessons.length; i++) {
@@ -220,8 +225,8 @@ export default function InstructorDashboard() {
           await updateLesson(lesson.id, {
             title: lesson.title,
             description: lesson.description,
-            videoUrl: '',
-            videoStoragePath: lesson.videoStoragePath,
+            videoUrl: lesson.videoUrl || '',
+            videoStoragePath: lesson.videoStoragePath || undefined,
             duration: lesson.duration,
             orderIndex: i + 1,
           });
@@ -231,8 +236,8 @@ export default function InstructorDashboard() {
             courseId: editingCourse.id,
             title: lesson.title,
             description: lesson.description,
-            videoUrl: '',
-            videoStoragePath: lesson.videoStoragePath,
+            videoUrl: lesson.videoUrl || '',
+            videoStoragePath: lesson.videoStoragePath || undefined,
             duration: lesson.duration,
             orderIndex: i + 1,
           });
@@ -283,7 +288,6 @@ export default function InstructorDashboard() {
   };
 
   if (!user || user.role !== 'instructor') {
-    navigate('/');
     return null;
   }
 
@@ -434,11 +438,17 @@ export default function InstructorDashboard() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs font-medium">Video Upload *</Label>
+                            <Label className="text-xs font-medium">Video Upload or Video URL *</Label>
                             <VideoUpload
                               lessonId={`new-lesson-${index}`}
                               existingPath={lesson.videoStoragePath}
                               onUploadComplete={(path) => updateLessonField(index, 'videoStoragePath', path, false)}
+                            />
+                            <Input
+                              placeholder="Or paste YouTube / Vimeo / MP4 URL"
+                              value={lesson.videoUrl || ''}
+                              onChange={(e) => updateLessonField(index, 'videoUrl', e.target.value, false)}
+                              className="h-10 mt-2"
                             />
                           </div>
                           <div className="space-y-1.5">
@@ -601,11 +611,17 @@ export default function InstructorDashboard() {
                             />
                           </div>
                           <div className="space-y-1.5">
-                            <Label className="text-xs font-medium">Video Upload *</Label>
+                            <Label className="text-xs font-medium">Video Upload or Video URL *</Label>
                             <VideoUpload
                               lessonId={lesson.id || `edit-lesson-${index}`}
                               existingPath={lesson.videoStoragePath}
                               onUploadComplete={(path) => updateLessonField(index, 'videoStoragePath', path, true)}
+                            />
+                            <Input
+                              placeholder="Or paste YouTube / Vimeo / MP4 URL"
+                              value={lesson.videoUrl || ''}
+                              onChange={(e) => updateLessonField(index, 'videoUrl', e.target.value, true)}
+                              className="h-10 mt-2"
                             />
                           </div>
                           <div className="space-y-1.5">

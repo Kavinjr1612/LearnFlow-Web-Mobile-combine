@@ -5,12 +5,15 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { BookOpen, Users, Award, CheckCircle, TrendingUp, Globe, FileText, UserCheck, Rocket, Clock } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { getDashboardRoute } from '@/lib/utils';
 import { getAvatarColor } from '@/lib/avatarColors';
 import { Course, getCourses } from '@/lib/courseManager';
 import { getCourseLessons } from '@/lib/lessonManager';
 
 export default function Home() {
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -57,9 +60,17 @@ export default function Home() {
               Explore Courses
               <BookOpen className="ml-2 h-5 w-5 group-hover:scale-110 transition-transform" />
             </Button>
-            <Button size="lg" variant="outline" onClick={() => navigate('/login')}>
-              Login to Your Account
-            </Button>
+            {!authLoading && (
+              user ? (
+                <Button size="lg" variant="outline" onClick={() => navigate(getDashboardRoute(user.role))}>
+                  Go to Dashboard
+                </Button>
+              ) : (
+                <Button size="lg" variant="outline" onClick={() => navigate('/login')}>
+                  Login to Your Account
+                </Button>
+              )
+            )}
           </div>
           
           {/* Stats */}

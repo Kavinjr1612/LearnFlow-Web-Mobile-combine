@@ -122,32 +122,36 @@ export default function InstructorWorkshops() {
     setSessions(sessions.filter((_, i) => i !== index));
   };
 
-  const handleDelete = (workshopId: string) => {
+  const handleDelete = async (workshopId: string) => {
     if (confirm('Are you sure you want to delete this workshop?')) {
-      deleteWorkshop(workshopId);
-      loadWorkshops();
-      toast.success('Workshop deleted');
+      const success = await deleteWorkshop(workshopId);
+      if (success) {
+        await loadWorkshops();
+        toast.success('Workshop deleted');
+      } else {
+        toast.error('Failed to delete workshop');
+      }
     }
   };
 
-  const handleGoLive = (workshop: Workshop, session: WorkshopSession) => {
+  const handleGoLive = async (workshop: Workshop, session: WorkshopSession) => {
     const vimeoUrl = prompt('Enter Vimeo Live Stream URL:');
     if (vimeoUrl) {
-      updateSessionLiveStatus(workshop.id, session.id, true, vimeoUrl);
-      notifyEnrolledWorkshopStudents(
+      await updateSessionLiveStatus(workshop.id, session.id, true, vimeoUrl);
+      await notifyEnrolledWorkshopStudents(
         workshop.id,
         workshop.title,
         'workshop_live',
         `Workshop session is now LIVE! Join now: ${workshop.title} - ${format(new Date(session.date), 'MMM dd')} at ${session.startTime}`
       );
-      loadWorkshops();
+      await loadWorkshops();
       toast.success('Session is now live! Students have been notified.');
     }
   };
 
-  const handleEndLive = (workshop: Workshop, session: WorkshopSession) => {
-    updateSessionLiveStatus(workshop.id, session.id, false);
-    loadWorkshops();
+  const handleEndLive = async (workshop: Workshop, session: WorkshopSession) => {
+    await updateSessionLiveStatus(workshop.id, session.id, false);
+    await loadWorkshops();
     toast.success('Session ended');
   };
 

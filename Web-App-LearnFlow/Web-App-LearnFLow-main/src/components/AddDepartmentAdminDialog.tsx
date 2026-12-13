@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { supabase, supabaseAdmin } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client';
+import { createUserAccount } from '@/lib/adminUserCreator';
 import { z } from 'zod';
 
 interface AddDepartmentAdminDialogProps {
@@ -70,36 +71,34 @@ export function AddDepartmentAdminDialog({
     setLoading(true);
 
     try {
-      // Create auth user using admin API to prevent auto-login
-      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-        email: formData.email,
+      // Create auth user without disturbing current admin session
+      const { userId, error: createError } = await createUserAccount({
+        email: formData.email.trim(),
         password: formData.password,
-        email_confirm: true,
-        user_metadata: {
-          name: formData.name,
-        }
+        name: formData.name.trim(),
       });
 
-      if (authError) throw authError;
-      if (!authData.user) throw new Error('Failed to create user');
+      if (createError || !userId) {
+        throw new Error(createError || 'Failed to create user');
+      }
 
       // Update profile with department and employee ID
       const { error: profileError } = await supabase
         .from('profiles')
         .update({
           department_id: formData.departmentId,
-          employee_id: formData.employeeId || null,
+          employee_id: formData.employeeId.trim() || null,
         })
-        .eq('id', authData.user.id);
+        .eq('id', userId);
 
       if (profileError) throw profileError;
 
       // Set user role as department_admin
-      await supabase.from('user_roles').delete().eq('user_id', authData.user.id);
+      await supabase.from('user_roles').delete().eq('user_id', userId);
       const { error: roleError } = await supabase
         .from('user_roles')
         .insert({ 
-          user_id: authData.user.id, 
+          user_id: userId, 
           role: 'department_admin' 
         });
 

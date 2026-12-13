@@ -5,6 +5,7 @@ import { GraduationCap, User, LogOut, Menu, X, Download } from 'lucide-react';
 import { APP_CONFIG } from '@/lib/appConfig';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { useState, useEffect } from 'react';
+import { getDashboardRoute } from '@/lib/utils';
 import { getAvatarColor } from '@/lib/avatarColors';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationCenter } from '@/components/NotificationCenter';
@@ -12,6 +13,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 export function Navbar() {
   const {
     user,
+    loading,
     logout
   } = useAuth();
   const location = useLocation();
@@ -25,19 +27,11 @@ export function Navbar() {
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
-  const getHomeRoute = () => {
-    if (!user) return '/';
-    if (user.role === 'super_admin') return '/super-admin';
-    if (user.role === 'department_admin') return '/department-admin';
-    if (user.role === 'instructor') return '/instructor/home';
-    if (user.role === 'admin') return '/admin';
-    if (user.role === 'student') return '/student/dashboard';
-    return '/';
-  };
+  const getHomeRoute = () => getDashboardRoute(user?.role);
   const isActive = (path: string) => location.pathname === path;
   const avatarColor = user ? getAvatarColor(user.name) : '';
   return <header className={`sticky top-0 z-50 w-full transition-all duration-300 ${scrolled ? 'bg-background/80 backdrop-blur-xl border-b shadow-sm' : 'bg-background/50 backdrop-blur-sm'}`}>
@@ -71,6 +65,8 @@ export function Navbar() {
                 <a 
                   href={APP_CONFIG.androidApkUrl} 
                   download={APP_CONFIG.apkFileName}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="font-medium smooth-transition text-foreground hover:text-primary flex items-center gap-2"
                 >
                   <Download className="h-4 w-4" />
@@ -124,14 +120,14 @@ export function Navbar() {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </> : <>
+            </> : !loading ? <>
               <Button variant="ghost" onClick={() => navigate('/login')}>
                 Login
               </Button>
               <Button onClick={() => navigate('/signup')}>
                 Sign Up
               </Button>
-            </>}
+            </> : null}
         </div>
       </div>
       
@@ -139,7 +135,7 @@ export function Navbar() {
       {user && mobileMenuOpen && <div className="md:hidden border-t bg-card animate-in slide-in-from-top">
           <nav className="container mx-auto px-4 py-4 flex flex-col gap-3">
             <Link to={getHomeRoute()} className={`px-4 py-2 rounded-md smooth-transition ${isActive(getHomeRoute()) ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`} onClick={() => setMobileMenuOpen(false)}>
-              {user.role === 'student' ? 'My Learning' : 'Home'}
+              {user.role === 'student' ? 'My Learning' : user.role === 'super_admin' ? 'Super Admin' : user.role === 'department_admin' ? 'Department' : 'Home'}
             </Link>
             <Link to="/courses" className={`px-4 py-2 rounded-md smooth-transition ${isActive('/courses') ? 'bg-primary text-primary-foreground' : 'hover:bg-accent'}`} onClick={() => setMobileMenuOpen(false)}>
               Courses
@@ -154,6 +150,8 @@ export function Navbar() {
                 <a 
                   href={APP_CONFIG.androidApkUrl} 
                   download={APP_CONFIG.apkFileName}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="px-4 py-2 rounded-md smooth-transition hover:bg-accent flex items-center gap-2"
                   onClick={() => setMobileMenuOpen(false)}
                 >

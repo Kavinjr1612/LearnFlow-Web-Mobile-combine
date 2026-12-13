@@ -8,14 +8,19 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { getUserProgress, formatTimeSpent, CourseProgress, getAchievementDetails } from '@/lib/progressManager';
-import { Course } from '@/lib/mockData';
-import { BookOpen, Clock, CheckCircle2, TrendingUp, Award, Flame, Target, PlayCircle } from 'lucide-react';
+import { Course, getCourses } from '@/lib/courseManager';
+import { Lesson, getCourseLessons } from '@/lib/lessonManager';
+import { BookOpen, Clock, CheckCircle2, TrendingUp, Award, Flame, PlayCircle } from 'lucide-react';
+
+interface CourseWithLessons extends Course {
+  lessons: Lesson[];
+}
 
 export default function StudentProgress() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [progress, setProgress] = useState<CourseProgress[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<CourseWithLessons[]>([]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -24,11 +29,21 @@ export default function StudentProgress() {
         return;
       }
 
-      const userProgress = await getUserProgress(user.id);
+      const [userProgress, allCourses] = await Promise.all([
+        getUserProgress(user.id),
+        getCourses(),
+      ]);
       setProgress(userProgress);
 
-      const allCourses = JSON.parse(localStorage.getItem('courses') || '[]');
-      setCourses(allCourses);
+      const trackedCourseIds = new Set(userProgress.map(p => p.courseId));
+      const relevantCourses = allCourses.filter(c => trackedCourseIds.has(c.id));
+      const coursesWithLessons = await Promise.all(
+        relevantCourses.map(async (course) => ({
+          ...course,
+          lessons: await getCourseLessons(course.id),
+        }))
+      );
+      setCourses(coursesWithLessons);
     };
 
     loadData();

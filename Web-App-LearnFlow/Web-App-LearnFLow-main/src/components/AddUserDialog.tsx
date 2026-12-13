@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { supabase, supabaseAdmin } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client';
+import { createUserAccount } from '@/lib/adminUserCreator';
 import { z } from 'zod';
 
 const userSchema = z.object({
@@ -45,7 +46,7 @@ export function AddUserDialog({
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({
     name: prefillData?.name || '',
-    email: prefillData ? `${prefillData.studentId.toLowerCase()}${prefillData.name.toLowerCase().replace(/\s+/g, '')}@student.com` : '',
+    email: prefillData ? `${prefillData.studentId.toLowerCase()}${prefillData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.com` : '',
     password: '12345678',
     studentId: prefillData?.studentId || '',
     employeeId: ''
@@ -57,7 +58,7 @@ export function AddUserDialog({
     if (prefillData) {
       setFormData({
         name: prefillData.name,
-        email: `${prefillData.studentId.toLowerCase()}${prefillData.name.toLowerCase().replace(/\s+/g, '')}@student.com`,
+        email: `${prefillData.studentId.toLowerCase()}${prefillData.name.toLowerCase().replace(/[^a-z0-9]/g, '')}@student.com`,
         password: '12345678',
         studentId: prefillData.studentId,
         employeeId: ''
@@ -105,12 +106,17 @@ export function AddUserDialog({
     setLoading(true);
 
     try {
+      const trimmedName = formData.name.trim();
+      const trimmedEmail = formData.email.trim();
+      const trimmedStudentId = formData.studentId.trim().toUpperCase();
+      const trimmedEmployeeId = formData.employeeId.trim();
+
       // Check for duplicate student_id or employee_id
-      if (userType === 'student' && formData.studentId) {
+      if (userType === 'student' && trimmedStudentId) {
         const { data: existingStudent } = await supabase
           .from('profiles')
           .select('id')
-          .eq('student_id', formData.studentId)
+          .eq('student_id', trimmedStudentId)
           .maybeSingle();
         
         if (existingStudent) {
@@ -124,11 +130,11 @@ export function AddUserDialog({
         }
       }
 
-      if (userType === 'instructor' && formData.employeeId) {
+      if (userType === 'instructor' && trimmedEmployeeId) {
         const { data: existingInstructor } = await supabase
           .from('profiles')
           .select('id')
-          .eq('employee_id', formData.employeeId)
+          .eq('employee_id', trimmedEmployeeId)
           .maybeSingle();
         
         if (existingInstructor) {
@@ -142,37 +148,35 @@ export function AddUserDialog({
         }
       }
 
-      // Create auth user using admin API to prevent auto-login
-      const { data: authData, error: authError } = await supabaseAdmin.auth.admin.createUser({
-        email: formData.email,
+      // Create auth user without disturbing current admin session
+      const { userId, error: createError } = await createUserAccount({
+        email: trimmedEmail,
         password: formData.password,
-        email_confirm: true,
-        user_metadata: {
-          name: formData.name,
-        }
+        name: trimmedName,
       });
 
-      if (authError) throw authError;
-      if (!authData.user) throw new Error('Failed to create user');
+      if (createError || !userId) {
+        throw new Error(createError || 'Failed to create user');
+      }
 
       // Update profile with department and IDs
       const { error: profileError } = await supabase
         .from('profiles')
         .update({
           department_id: departmentId,
-          student_id: userType === 'student' ? formData.studentId : null,
-          employee_id: userType === 'instructor' ? formData.employeeId : null,
+          student_id: userType === 'student' ? (trimmedStudentId || null) : null,
+          employee_id: userType === 'instructor' ? (trimmedEmployeeId || null) : null,
         })
-        .eq('id', authData.user.id);
+        .eq('id', userId);
 
       if (profileError) throw profileError;
 
       // Set user role
-      await supabase.from('user_roles').delete().eq('user_id', authData.user.id);
+      await supabase.from('user_roles').delete().eq('user_id', userId);
       const { error: roleError } = await supabase
         .from('user_roles')
         .insert({ 
-          user_id: authData.user.id, 
+          user_id: userId, 
           role: userType 
         });
 

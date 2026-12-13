@@ -1,4 +1,5 @@
 import { useAuth } from '@/contexts/AuthContext';
+import { getDashboardRoute } from '@/lib/utils';
 import { Navigate } from 'react-router-dom';
 import { ReactNode } from 'react';
 
@@ -8,7 +9,15 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-[60vh] flex items-center justify-center text-muted-foreground">
+        Loading...
+      </div>
+    );
+  }
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -16,12 +25,7 @@ export function ProtectedRoute({ children, allowedRoles }: ProtectedRouteProps) 
 
   if (allowedRoles && !allowedRoles.includes(user.role)) {
     // Redirect to appropriate home based on user role
-    const redirectPath = 
-      user.role === 'super_admin' ? '/super-admin' :
-      user.role === 'department_admin' ? '/department-admin' :
-      user.role === 'instructor' ? '/instructor/home' : 
-      user.role === 'admin' ? '/admin' : '/';
-    return <Navigate to={redirectPath} replace />;
+    return <Navigate to={getDashboardRoute(user.role)} replace />;
   }
 
   return <>{children}</>;
